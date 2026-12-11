@@ -16,6 +16,9 @@ namespace Serilog.ThrowContext
 
         static readonly ConditionalWeakTable<LogEvent, object> EnrichedLogEvents = new ConditionalWeakTable<LogEvent, object>();
 
+        [ThreadStatic]
+        static bool _capturing;
+
         static ThrowContextEnricher()
         {
             AppDomain.CurrentDomain.FirstChanceException += CurrentDomain_FirstChanceException;
@@ -32,6 +35,25 @@ namespace Serilog.ThrowContext
         }
 
         private static void CurrentDomain_FirstChanceException(object sender, FirstChanceExceptionEventArgs e)
+        {
+            if (e == null || e.Exception is OutOfMemoryException || _capturing)
+                return;
+
+            _capturing = true;
+            try
+            {
+                CaptureContext(e);
+            }
+            catch
+            {
+            }
+            finally
+            {
+                _capturing = false;
+            }
+        }
+
+        private static void CaptureContext(FirstChanceExceptionEventArgs e)
         {
             var exceptionContexts = ConditionalWeakTable.GetOrCreateValue(e.Exception);
             exceptionContexts.Add((LogContext.Clone(), ExecutionContext.Capture()));
