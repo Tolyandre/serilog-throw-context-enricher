@@ -1,0 +1,66 @@
+name: Publish NuGet
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - id: release-version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Release tag must contain a Semantic Version, for example v0.1.3." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: dotnet restore Serilog.ThrowContext.sln --nologo
+      - run: dotnet build Serilog.ThrowContext.sln --configuration Release --no-restore --nologo -p:Version=${{ steps.release-version.outputs.version }}
+      - run: dotnet test Serilog.ThrowContext.Tests/Serilog.ThrowContext.Tests.csproj --configuration Release --no-build --nologo
+      - run: dotnet pack Serilog.ThrowContext/Serilog.ThrowContext.csproj --configuration Release --no-build --output artifacts --nologo -p:PackageVersion=${{ steps.release-version.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nuget-${{ steps.release-version.outputs.version }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish to NuGet.org
+    runs-on: ubuntu-latest
+    needs: build
+    environment:
+      name: release
+      url: https://www.nuget.org/packages/Serilog.ThrowContext/${{ needs.build.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nuget-${{ needs.build.outputs.version }}
+          path: artifacts
+      - uses: NuGet/login@v1
+        id: nuget-login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - env:
+          PACKAGE_VERSION: ${{ needs.build.outputs.version }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/Serilog.ThrowContext.${PACKAGE_VERSION}.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json

@@ -2,14 +2,21 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Version>0.1.2</Version>
     <Product>Throw context enricher for Serilog</Product>
     <Company />
     <Authors>Tolyandre</Authors>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
-    <PackageProjectUrl />
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/Tolyandre/serilog-throw-context-enricher</PackageProjectUrl>
+    <PackageReleaseNotes>https://github.com/Tolyandre/serilog-throw-context-enricher/releases</PackageReleaseNotes>
     <RepositoryUrl>https://github.com/Tolyandre/serilog-throw-context-enricher</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <Description>Captures LogContext of a thrown exception to enrich logs when the exception is eventually logged.</Description>
     <PackageTags>Serilog Exception LogContext</PackageTags>
   </PropertyGroup>
@@ -26,9 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\README.md">
-      <Link>README.md</Link>
-    </Content>
+    <None Include="..\README.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 
 </Project>

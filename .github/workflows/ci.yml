@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - run: dotnet restore Serilog.ThrowContext.sln --nologo
+      - run: dotnet build Serilog.ThrowContext.sln --configuration Release --no-restore --nologo
+      - run: dotnet test Serilog.ThrowContext.Tests/Serilog.ThrowContext.Tests.csproj --configuration Release --no-build --nologo
+
+  package:
+    name: Pack NuGet preview
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet pack Serilog.ThrowContext/Serilog.ThrowContext.csproj --configuration Release --output artifacts --nologo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nuget-preview
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 7
