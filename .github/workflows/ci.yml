@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
-      - run: dotnet pack Serilog.ThrowContext/Serilog.ThrowContext.csproj --configuration Release --output artifacts --nologo
+      - run: dotnet pack Serilog.ThrowContext/Serilog.ThrowContext.csproj --configuration Release --output artifacts --nologo -p:Version=0.0.0-ci.${{ github.run_number }}
       - uses: actions/upload-artifact@v7
         with:
           name: nuget-preview
